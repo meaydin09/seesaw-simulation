@@ -28,6 +28,7 @@ const leftTorqueEl  = document.getElementById('left-torque');
 const rightTorqueEl = document.getElementById('right-torque');
 const angleEl       = document.getElementById('angle-display');
 const nextWeightEl  = document.getElementById('next-weight-val');
+const resetBtn      = document.getElementById('reset-btn');
 
 function init() {
   loadState();
@@ -41,6 +42,7 @@ function init() {
   `;
   stand.appendChild(clickZone);
   clickZone.addEventListener('click', onStandClick);
+  resetBtn.addEventListener('click', onReset);
 }
 
 
@@ -63,6 +65,25 @@ function onStandClick(e) {
     pickNextWeight();
     saveState();
   });
+}
+
+function onReset() {
+  stand.querySelectorAll('.weight-object').forEach(el => el.remove());
+  flyLayer.innerHTML = '';
+  leftWeight = rightWeight = leftTorque = rightTorque = 0;
+  colorCounter  = 0;
+  placedWeights = [];
+  leftWeightEl.textContent  = '0 kg';
+  rightWeightEl.textContent = '0 kg';
+  leftTorqueEl.textContent  = '0';
+  rightTorqueEl.textContent = '0';
+  if (angleAnimId) cancelAnimationFrame(angleAnimId);
+  currentAngle = 0;
+  stand.style.transform = 'translateX(-50%) rotate(0deg)';
+  angleEl.textContent = '0.0°';
+  angleEl.className = '';
+  localStorage.removeItem(STATE_KEY);
+  pickNextWeight();
 }
 
 function getLocalClick(e) {
