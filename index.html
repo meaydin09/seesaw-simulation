@@ -7,54 +7,70 @@
   <link rel="stylesheet" href="style.css" />
 </head>
 <body>
+
+  
   <div id="stats-bar">
-  <div class="stat-group left-group">
-    <div class="stat-item">
-      <span class="stat-label">Left Weight</span>
-      <span class="stat-val" id="left-weight">0 kg</span>
+    <div class="stat-group left-group">
+      <div class="stat-item">
+        <span class="stat-label">Left Weight</span>
+        <span class="stat-val" id="left-weight">0 kg</span>
+      </div>
+      <div class="stat-item">
+        <span class="stat-label">Left Torque</span>
+        <span class="stat-val" id="left-torque">0</span>
+      </div>
     </div>
-    <div class="stat-item">
-      <span class="stat-label">Left Torque</span>
-      <span class="stat-val" id="left-torque">0</span>
-    </div>
-  </div>
-  <div class="stat-group center-group">
-    <div class="stat-item">
-      <span class="stat-label">Tilt Angle</span>
-      <span class="stat-val" id="angle-display">0.0°</span>
-    </div>
-    <div id="next-weight-box">
-      <span class="stat-label">Next</span>
-      <span id="next-weight-val">-</span>
-      <span class="stat-label">kg</span>
-    </div>
-    <button id="reset-btn">
-    <p class="reset-text">↺ Reset</p>
-    </button>
-  </div>
-  <div class="stat-group right-group">
-    <div class="stat-item">
-      <span class="stat-label">Right Torque</span>
-      <span class="stat-val" id="right-torque">0</span>
-    </div>
-    <div class="stat-item">
-      <span class="stat-label">Right Weight</span>
-      <span class="stat-val" id="right-weight">0 kg</span>
-    </div>
-  </div>
-</div>
 
+    <div class="stat-group center-group">
+      <div class="stat-item">
+        <span class="stat-label">Tilt Angle</span>
+        <span class="stat-val" id="angle-display">0.0°</span>
+      </div>
+      <div id="next-weight-box">
+        <span class="stat-label">Next</span>
+        <span id="next-weight-val">-</span>
+        <span class="stat-label">kg</span>
+      </div>
+      <button id="reset-btn">
+        <p class="reset-text">↺ Reset</p></button>
+    </div>
+
+    <div class="stat-group right-group">
+      <div class="stat-item">
+        <span class="stat-label">Right Torque</span>
+        <span class="stat-val" id="right-torque">0</span>
+      </div>
+      <div class="stat-item">
+        <span class="stat-label">Right Weight</span>
+        <span class="stat-val" id="right-weight">0 kg</span>
+      </div>
+    </div>
+  </div>
+
+  
   <div id="scene">
+   
+
+   
     <div id="fly-layer"></div>
-    <div id="stand"></div>
+
+    
+    <div id="stand">
+        <div id="plank-scale"></div>
+        
+        <div id="plank-gloss"></div>
+        
+  </div>
+    
     <div id="fulcrum">
-        <div id="fulcrum-pin"></div>
-        <div id="fulcrum-body"></div>
-        <div id="fulcrum-foot"></div>
+      <div id="fulcrum-pin"></div>
+      <div id="fulcrum-body"></div>
+      <div id="fulcrum-foot"></div>
     </div>
   </div>
-
+  
   <p id="hint">Click on the plank to drop a ball — next weight shown above</p>
+
   <script src="main.js"></script>
 </body>
 </html>

@@ -1,3 +1,4 @@
+
 const PLANK_WIDTH = 520;
 const PLANK_HALF  = PLANK_WIDTH / 2;
 const PLANK_H     = 28;
@@ -5,23 +6,29 @@ const STAND_H     = 80;
 const MAX_ANGLE   = 30;
 const STATE_KEY   = 'seesaw_state_v3';
 
-const WEIGHTS = [1,2,3,4,5,6,7,8,9,10];
-const SIZES   = [30,33,36,39,42,45,48,51,54,57];
+const WEIGHTS = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10];
+const SIZES   = [30, 33, 36, 39, 42, 45, 48, 51, 54, 57]; // 1kg→30px … 10kg→57px
 const COLORS  = [
-  '#ef4444','#3b82f6','#22c55e','#f59e0b',
-  '#a855f7','#ec4899','#14b8a6','#f97316','#06b6d4','#84cc16'
+  '#ef4444', '#3b82f6', '#22c55e', '#f59e0b',
+  '#a855f7', '#ec4899', '#14b8a6', '#f97316',
+  '#06b6d4', '#84cc16',
 ];
 
-let angleAnimId = null;
-let leftWeight  = 0;
-let rightWeight = 0;
+
 let currentAngle  = 0;
+let angleAnimId   = null;
+let nextWeightVal = null;
+let leftWeight    = 0;
+let rightWeight   = 0;
 let leftTorque    = 0;
 let rightTorque   = 0;
-let nextWeightVal = null;
+let placedWeights = [];
 let colorCounter  = 0;
 
 
+const stand         = document.getElementById('stand');
+const flyLayer      = document.getElementById('fly-layer');
+const scene         = document.getElementById('scene');
 const leftWeightEl  = document.getElementById('left-weight');
 const rightWeightEl = document.getElementById('right-weight');
 const leftTorqueEl  = document.getElementById('left-torque');
@@ -30,32 +37,52 @@ const angleEl       = document.getElementById('angle-display');
 const nextWeightEl  = document.getElementById('next-weight-val');
 const resetBtn      = document.getElementById('reset-btn');
 
-function init() {
-  loadState();
-  if (nextWeightVal === null) pickNextWeight();
 
-  const clickZone = document.createElement('div');
-  clickZone.style.cssText = `
-    position:absolute; bottom:0; left:0;
-    width:100%; height:28px;
-    cursor:pointer; z-index:9; pointer-events:all;
-  `;
-  stand.appendChild(clickZone);
-  clickZone.addEventListener('click', onStandClick);
-  resetBtn.addEventListener('click', onReset);
+function createScale() {
+  const container = document.getElementById('plank-scale');
+  const center    = PLANK_HALF;
+  const step      = 40;
+
+  for (let i = -240; i <= 240; i += step) {
+    if (i === 0) continue;
+
+    const tick = document.createElement('div');
+    tick.className = 'scale-tick';
+    tick.style.left = `${center + i}px`;
+    container.appendChild(tick);
+
+    // Label every 80px
+    if (i % 80 === 0) {
+      const label = document.createElement('div');
+      label.className = 'scale-label';
+      label.textContent = Math.abs(i);
+      label.style.left = `${center + i}px`;
+      container.appendChild(label);
+    }
+  }
 }
 
+
+function init() {
+  createScale();
+  loadState();
+
+  if (nextWeightVal === null) pickNextWeight();
+
+  document.getElementById('plank-scale').addEventListener('click', onStandClick);
+  resetBtn.addEventListener('click', onReset);
+}
 
 
 function pickNextWeight() {
   nextWeightVal = WEIGHTS[Math.floor(Math.random() * WEIGHTS.length)];
   nextWeightEl.textContent = nextWeightVal;
-
 }
 
 
 function onStandClick(e) {
   const data = getLocalClick(e);
+
   spawnFlyingBall(data, () => {
     addBallToPlank(data);
     updatePhysics(data);
@@ -67,24 +94,7 @@ function onStandClick(e) {
   });
 }
 
-function onReset() {
-  stand.querySelectorAll('.weight-object').forEach(el => el.remove());
-  flyLayer.innerHTML = '';
-  leftWeight = rightWeight = leftTorque = rightTorque = 0;
-  colorCounter  = 0;
-  placedWeights = [];
-  leftWeightEl.textContent  = '0 kg';
-  rightWeightEl.textContent = '0 kg';
-  leftTorqueEl.textContent  = '0';
-  rightTorqueEl.textContent = '0';
-  if (angleAnimId) cancelAnimationFrame(angleAnimId);
-  currentAngle = 0;
-  stand.style.transform = 'translateX(-50%) rotate(0deg)';
-  angleEl.textContent = '0.0°';
-  angleEl.className = '';
-  localStorage.removeItem(STATE_KEY);
-  pickNextWeight();
-}
+
 
 function getLocalClick(e) {
   const rect = stand.getBoundingClientRect();
@@ -92,25 +102,38 @@ function getLocalClick(e) {
   const cy   = rect.top  + rect.height / 2;
   const dx   = e.clientX - cx;
   const dy   = e.clientY - cy;
+
   const rad    = (currentAngle * Math.PI) / 180;
   const localX = dx * Math.cos(rad) + dy * Math.sin(rad);
+
   const w        = nextWeightVal;
   const colorIdx = colorCounter % COLORS.length;
   colorCounter++;
-  return { weight: w, localX, cssLeft: PLANK_HALF + localX,
-           size: SIZES[w-1], color: COLORS[colorIdx], colorIdx };
+
+  return {
+    weight: w,
+    localX,
+    cssLeft:  PLANK_HALF + localX,
+    size:     SIZES[w - 1],
+    color:    COLORS[colorIdx],
+    colorIdx,
+  };
 }
+
 
 function spawnFlyingBall(data, onLand) {
   const sceneRect = scene.getBoundingClientRect();
   const standRect = stand.getBoundingClientRect();
+
   const rad  = (currentAngle * Math.PI) / 180;
   const relX = data.cssLeft - PLANK_HALF;
   const relY = STAND_H / 2 - PLANK_H / 2;
+
   const pageX = (standRect.left + standRect.right) / 2
                 + relX * Math.cos(rad) - relY * Math.sin(rad);
   const pageY = (standRect.top  + standRect.bottom) / 2
                 + relX * Math.sin(rad) + relY * Math.cos(rad);
+
   const landX  = pageX - sceneRect.left;
   const landY  = pageY - sceneRect.top - PLANK_H / 2 - data.size;
   const startY = -data.size - 10;
@@ -118,9 +141,12 @@ function spawnFlyingBall(data, onLand) {
   const ball = document.createElement('div');
   ball.className = 'fly-ball';
   ball.style.cssText = `
-    width:${data.size}px; height:${data.size}px;
-    left:${landX}px; top:${startY}px;
-    background:${data.color}; transform:translateX(-50%);
+    width:  ${data.size}px;
+    height: ${data.size}px;
+    left:   ${landX}px;
+    top:    ${startY}px;
+    background: ${data.color};
+    transform: translateX(-50%);
   `;
   ball.textContent = data.weight + 'kg';
   flyLayer.appendChild(ball);
@@ -130,33 +156,48 @@ function spawnFlyingBall(data, onLand) {
   const startTime = performance.now();
 
   function fall(now) {
-    const t = Math.min(1, (now - startTime) / duration);
-    ball.style.top = (startY + distance * t * t) + 'px';
-    if (t < 1) requestAnimationFrame(fall);
-    else { ball.remove(); onLand(); }
+    const t         = Math.min(1, (now - startTime) / duration);
+    const eased     = t * t; // ease-in
+    ball.style.top  = (startY + distance * eased) + 'px';
+
+    if (t < 1) {
+      requestAnimationFrame(fall);
+    } else {
+      ball.remove();
+      onLand();
+    }
   }
   requestAnimationFrame(fall);
 }
 
+
 function addBallToPlank(data) {
-  const el = document.createElement('div');
+  const el    = document.createElement('div');
   el.className = 'weight-object';
+
+  const topPx = STAND_H - PLANK_H - data.size;
+
   el.style.cssText = `
-    width:${data.size}px; height:${data.size}px;
-    left:${data.cssLeft}px; top:${STAND_H - PLANK_H - data.size}px;
-    transform:translateX(-50%); background:${data.color};
+    width:  ${data.size}px;
+    height: ${data.size}px;
+    left:   ${data.cssLeft}px;
+    top:    ${topPx}px;
+    transform: translateX(-50%);
+    background: ${data.color};
   `;
   el.textContent = data.weight + 'kg';
   stand.appendChild(el);
 }
+
+
 function updatePhysics(data) {
   const torque = data.weight * Math.abs(data.localX);
+
   if (data.localX < 0) {
     leftWeight += data.weight;
     leftTorque += torque;
     leftWeightEl.textContent = leftWeight + ' kg';
     leftTorqueEl.textContent = Math.round(leftTorque);
-
   } else {
     rightWeight += data.weight;
     rightTorque += torque;
@@ -164,6 +205,8 @@ function updatePhysics(data) {
     rightTorqueEl.textContent = Math.round(rightTorque);
   }
 }
+
+
 function animateAngle() {
   const targetAngle = Math.max(-MAX_ANGLE, Math.min(MAX_ANGLE, (rightTorque - leftTorque) / 10));
   const startAngle  = currentAngle;
@@ -174,7 +217,7 @@ function animateAngle() {
 
   function step(now) {
     const t      = Math.min(1, (now - startTime) / duration);
-    const eased  = t < 0.5 ? 2*t*t : -1+(4-2*t)*t;
+    const eased  = t < 0.5 ? 2 * t * t : -1 + (4 - 2 * t) * t; // ease-in-out quad
 
     currentAngle = startAngle + (targetAngle - startAngle) * eased;
     stand.style.transform = `translateX(-50%) rotate(${currentAngle}deg)`;
@@ -183,13 +226,37 @@ function animateAngle() {
     angleEl.textContent = sign + currentAngle.toFixed(1) + '°';
     angleEl.className = '';
     if (Math.abs(currentAngle) >= 15) angleEl.classList.add('danger');
-    else if (Math.abs(currentAngle) >= 5) angleEl.classList.add('warn'); 
-    if (t < 1) angleAnimId = requestAnimationFrame(step);
+    else if (Math.abs(currentAngle) >= 5) angleEl.classList.add('warn');
 
+    if (t < 1) angleAnimId = requestAnimationFrame(step);
   }
   angleAnimId = requestAnimationFrame(step);
 }
 
+// ─── Reset ────────────────────────────────────────────────────────────────────
+function onReset() {
+  stand.querySelectorAll('.weight-object').forEach(el => el.remove());
+  flyLayer.innerHTML = '';
+
+  leftWeight = rightWeight = 0;
+  leftTorque = rightTorque = 0;
+  colorCounter  = 0;
+  placedWeights = [];
+
+  leftWeightEl.textContent  = '0 kg';
+  rightWeightEl.textContent = '0 kg';
+  leftTorqueEl.textContent  = '0';
+  rightTorqueEl.textContent = '0';
+
+  if (angleAnimId) cancelAnimationFrame(angleAnimId);
+  currentAngle = 0;
+  stand.style.transform = 'translateX(-50%) rotate(0deg)';
+  angleEl.textContent = '0.0°';
+  angleEl.className = '';
+
+  localStorage.removeItem(STATE_KEY);
+  pickNextWeight();
+}
 
 
 function saveState() {
@@ -212,7 +279,7 @@ function loadState() {
     placedWeights = Array.isArray(s.placedWeights) ? s.placedWeights : [];
     colorCounter  = s.colorCounter || 0;
 
-    // Derive angle from torques — never trust a stale saved angle
+
     currentAngle = Math.max(-MAX_ANGLE, Math.min(MAX_ANGLE, (rightTorque - leftTorque) / 10));
 
     leftWeightEl.textContent  = leftWeight  + ' kg';
@@ -238,7 +305,8 @@ function loadState() {
         color:   COLORS[item.colorIdx % COLORS.length],
       });
     });
-  } catch { /* silent */ }
+  } catch { }
 }
+
 
 init();
