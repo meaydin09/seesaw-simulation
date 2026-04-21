@@ -15,3 +15,63 @@ body {
   width: 640px;
   height: 280px;
 }
+
+#stand {
+  position: absolute;
+  bottom: 86px;
+  left: 50%;
+  width: 520px;
+  height: 80px;
+  transform: translateX(-50%) rotate(0deg);
+  transform-origin: center 66px;
+  pointer-events: none;
+  z-index: 5;
+  overflow: visible;
+}
+
+#stand::after {
+  content: '';
+  position: absolute;
+  bottom: 0; left: 0;
+  width: 100%; height: 28px;
+  background: linear-gradient(180deg, #fb923c 0%, #f97316 45%, #ea580c 100%);
+  border-radius: 8px;
+  box-shadow: 0 5px 0 #c2410c, 0 8px 20px rgba(234,88,12,0.25);
+  pointer-events: none;
+}
+
+#fulcrum {
+  position: absolute;
+  bottom: 0;
+  left: 50%;
+  transform: translateX(-50%);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  z-index: 15;
+  pointer-events: none;
+}
+
+#fulcrum-pin {
+  width: 18px; height: 18px;
+  background: radial-gradient(circle at 35% 35%, #93c5fd, #1d4ed8);
+  border-radius: 50%;
+  border: 2px solid #1e40af;
+  box-shadow: 0 0 0 4px rgba(59,130,246,0.15);
+  z-index: 16;
+}
+
+#fulcrum-body {
+  width: 0; height: 0;
+  border-left: 32px solid transparent;
+  border-right: 32px solid transparent;
+  border-bottom: 54px solid #3b82f6;
+  filter: drop-shadow(0 3px 6px rgba(59,130,246,0.3));
+}
+
+#fulcrum-foot {
+  width: 96px; height: 18px;
+  background: linear-gradient(180deg, #3b82f6, #1d4ed8);
+  border-radius: 0 0 10px 10px;
+  box-shadow: 0 4px 14px rgba(59,130,246,0.3);
+}
