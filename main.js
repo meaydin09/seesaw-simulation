@@ -11,6 +11,9 @@ const COLORS  = [
   '#a855f7','#ec4899','#14b8a6','#f97316','#06b6d4','#84cc16'
 ];
 
+let angleAnimId = null;
+let leftWeight  = 0;
+let rightWeight = 0;
 let currentAngle  = 0;
 let leftTorque    = 0;
 let rightTorque   = 0;
@@ -49,7 +52,33 @@ function addBallToPlank(data) {
   el.textContent = data.weight + 'kg';
   stand.appendChild(el);
 }
+function updatePhysics(data) {
+  const torque = data.weight * Math.abs(data.localX);
+  if (data.localX < 0) {
+    leftWeight += data.weight;
+    leftTorque += torque;
+  } else {
+    rightWeight += data.weight;
+    rightTorque += torque;
+  }
+}
+function animateAngle() {
+  const targetAngle = Math.max(-MAX_ANGLE, Math.min(MAX_ANGLE, (rightTorque - leftTorque) / 10));
+  const startAngle  = currentAngle;
+  const duration    = 600;
+  const startTime   = performance.now();
 
+  if (angleAnimId) cancelAnimationFrame(angleAnimId);
+
+  function step(now) {
+    const t      = Math.min(1, (now - startTime) / duration);
+    const eased  = t < 0.5 ? 2*t*t : -1+(4-2*t)*t;
+    currentAngle = startAngle + (targetAngle - startAngle) * eased;
+    stand.style.transform = `translateX(-50%) rotate(${currentAngle}deg)`;
+    if (t < 1) angleAnimId = requestAnimationFrame(step);
+  }
+  angleAnimId = requestAnimationFrame(step);
+}
 const clickZone = document.createElement('div');
 clickZone.style.cssText = `
   position:absolute; bottom:0; left:0;
@@ -61,6 +90,8 @@ stand.appendChild(clickZone);
 clickZone.addEventListener('click', (e) => {
   const data = getLocalClick(e);
   addBallToPlank(data);
+  updatePhysics(data);
+  animateAngle();
   pickNextWeight();
 });
 
