@@ -4,14 +4,23 @@ const PLANK_H     = 28;
 const STAND_H     = 80;
 const MAX_ANGLE   = 30;
 
-let currentAngle = 0;
-let leftTorque   = 0;
-let rightTorque  = 0;
+const WEIGHTS = [1,2,3,4,5,6,7,8,9,10];
+const SIZES   = [30,33,36,39,42,45,48,51,54,57];
+const COLORS  = [
+  '#ef4444','#3b82f6','#22c55e','#f59e0b',
+  '#a855f7','#ec4899','#14b8a6','#f97316','#06b6d4','#84cc16'
+];
+
+let currentAngle  = 0;
+let leftTorque    = 0;
+let rightTorque   = 0;
+let nextWeightVal = null;
+let colorCounter  = 0;
 
 const stand = document.getElementById('stand');
 
-function calcTargetAngle() {
-  return Math.max(-MAX_ANGLE, Math.min(MAX_ANGLE, (rightTorque - leftTorque) / 10));
+function pickNextWeight() {
+  nextWeightVal = WEIGHTS[Math.floor(Math.random() * WEIGHTS.length)];
 }
 
 function getLocalClick(e) {
@@ -20,14 +29,27 @@ function getLocalClick(e) {
   const cy   = rect.top  + rect.height / 2;
   const dx   = e.clientX - cx;
   const dy   = e.clientY - cy;
-
   const rad    = (currentAngle * Math.PI) / 180;
   const localX = dx * Math.cos(rad) + dy * Math.sin(rad);
-
-  return { localX, cssLeft: PLANK_HALF + localX };
+  const w        = nextWeightVal;
+  const colorIdx = colorCounter % COLORS.length;
+  colorCounter++;
+  return { weight: w, localX, cssLeft: PLANK_HALF + localX,
+           size: SIZES[w-1], color: COLORS[colorIdx], colorIdx };
 }
 
-// Geçici tıklama testi
+function addBallToPlank(data) {
+  const el = document.createElement('div');
+  el.className = 'weight-object';
+  el.style.cssText = `
+    width:${data.size}px; height:${data.size}px;
+    left:${data.cssLeft}px; top:${STAND_H - PLANK_H - data.size}px;
+    transform:translateX(-50%); background:${data.color};
+  `;
+  el.textContent = data.weight + 'kg';
+  stand.appendChild(el);
+}
+
 const clickZone = document.createElement('div');
 clickZone.style.cssText = `
   position:absolute; bottom:0; left:0;
@@ -38,5 +60,8 @@ stand.appendChild(clickZone);
 
 clickZone.addEventListener('click', (e) => {
   const data = getLocalClick(e);
-  console.log('localX:', data.localX.toFixed(1));
+  addBallToPlank(data);
+  pickNextWeight();
 });
+
+pickNextWeight();
