@@ -20,10 +20,19 @@ let rightTorque   = 0;
 let nextWeightVal = null;
 let colorCounter  = 0;
 
+const leftWeightEl  = document.getElementById('left-weight');
+const rightWeightEl = document.getElementById('right-weight');
+const leftTorqueEl  = document.getElementById('left-torque');
+const rightTorqueEl = document.getElementById('right-torque');
+const angleEl       = document.getElementById('angle-display');
+const nextWeightEl  = document.getElementById('next-weight-val');
+
 const stand = document.getElementById('stand');
 
 function pickNextWeight() {
   nextWeightVal = WEIGHTS[Math.floor(Math.random() * WEIGHTS.length)];
+  nextWeightEl.textContent = nextWeightVal;
+
 }
 
 function getLocalClick(e) {
@@ -57,9 +66,14 @@ function updatePhysics(data) {
   if (data.localX < 0) {
     leftWeight += data.weight;
     leftTorque += torque;
+    leftWeightEl.textContent = leftWeight + ' kg';
+    leftTorqueEl.textContent = Math.round(leftTorque);
+
   } else {
     rightWeight += data.weight;
     rightTorque += torque;
+    rightWeightEl.textContent = rightWeight + ' kg';
+    rightTorqueEl.textContent = Math.round(rightTorque);
   }
 }
 function animateAngle() {
@@ -73,9 +87,17 @@ function animateAngle() {
   function step(now) {
     const t      = Math.min(1, (now - startTime) / duration);
     const eased  = t < 0.5 ? 2*t*t : -1+(4-2*t)*t;
+
     currentAngle = startAngle + (targetAngle - startAngle) * eased;
     stand.style.transform = `translateX(-50%) rotate(${currentAngle}deg)`;
+
+    const sign = currentAngle > 0 ? '+' : '';
+    angleEl.textContent = sign + currentAngle.toFixed(1) + '°';
+    angleEl.className = '';
+    if (Math.abs(currentAngle) >= 15) angleEl.classList.add('danger');
+    else if (Math.abs(currentAngle) >= 5) angleEl.classList.add('warn'); 
     if (t < 1) angleAnimId = requestAnimationFrame(step);
+
   }
   angleAnimId = requestAnimationFrame(step);
 }
